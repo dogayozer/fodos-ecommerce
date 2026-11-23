@@ -4,6 +4,7 @@ import crypto from 'crypto'
 import { notifyPaidOrder } from '@/lib/adminPush'
 import { sendOrderConfirmationMail, sendShippedMail, safeMail } from '@/lib/orderMail'
 import { issueLicensesForOrder } from '@/lib/licenseIssue'
+import { notifyOrderPaidN8n } from '@/lib/orderN8n'
 
 export async function POST(req: Request) {
   try {
@@ -64,6 +65,7 @@ export async function POST(req: Request) {
           data: { status: 'processing' }
         })
         try { await notifyPaidOrder(merchant_oid) } catch (e) { console.error('Push bildirimi hatası:', e) }
+        try { await notifyOrderPaidN8n(merchant_oid) } catch (e) { console.error('n8n sipariş bildirimi hatası:', e) }
         await safeMail(() => sendOrderConfirmationMail(merchant_oid))
         await safeMail(async () => { await issueLicensesForOrder(merchant_oid) })
         // HepsiJET gönderisi burada otomatik açılmaz: siparişlerin bir kısmı Aras ile gidiyor,
