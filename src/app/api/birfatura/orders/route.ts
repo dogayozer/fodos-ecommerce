@@ -64,7 +64,7 @@ async function handleGetOrders(req: Request) {
 
     const orders = await prisma.order.findMany({
       where: whereClause,
-      include: { customer: true, items: { include: { product: true } } },
+      include: { customer: true, items: { include: { product: { include: { images: { orderBy: { order: 'asc' }, take: 8 } } } } } },
       orderBy: { createdAt: 'desc' },
       take: 1000,
     })
@@ -121,6 +121,8 @@ async function handleGetOrders(req: Request) {
           Barcode: item.product?.barcode || '',
           ProductBrand: item.product?.brand || 'FODOS',
           ProductName: item.product?.title || 'Ürün',
+          ProductImageUrl: item.product?.images?.[0]?.url || '',
+          ProductImageUrls: (item.product?.images || []).map((img) => img.url),
           ProductQuantityType: 'Adet',
           ProductQuantity: item.quantity,
           VatRate: vatRate,
