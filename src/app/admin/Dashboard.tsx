@@ -254,6 +254,16 @@ export function Dashboard({ stats }: { stats: DashboardStats }) {
             </a>
           </div>
 
+          <div className="p-6 bg-neutral-0 border border-slate-200 rounded-xl shadow-[var(--shadow-card)] flex flex-col justify-between">
+            <div>
+              <h2 className="text-xl font-bold mb-1 text-slate-800">API Anahtarları</h2>
+              <p className="text-sm text-neutral-500 mb-4">Pazaryeri programı gibi dış sistemler için ürün, sipariş ve kargo yönetimi API anahtarları oluşturun, yetkilendirin, iptal edin.</p>
+            </div>
+            <a href="/admin/api-anahtarlari" className="bg-slate-700 text-white px-6 py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors shadow-[var(--shadow-button)] text-center inline-block">
+              API Anahtarlarına Git
+            </a>
+          </div>
+
           <div className="p-6 bg-neutral-0 border border-green-100 rounded-xl shadow-[var(--shadow-card)] flex flex-col justify-between">
             <div>
               <h2 className="text-xl font-bold mb-1 text-green-800">Ürün Yönetimi</h2>

@@ -314,3 +314,17 @@ model LicenseKey {
   @@unique([orderId, key])
   @@index([orderId])
 }
+
+// Genel API (/api/v1) anahtarları. Düz anahtar saklanmaz, yalnız SHA-256 özeti (keyHash).
+// scopes virgüllü metin: products:read, products:write, orders:read, orders:write
+model ApiKey {
+  id         String    @id @default(cuid())
+  name       String
+  prefix     String
+  keyHash    String    @unique
+  scopes     String
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+}
