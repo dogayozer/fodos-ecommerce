@@ -12,6 +12,8 @@ export async function PATCH(req: Request) {
   const auth = await requireScope(req, 'products:write')
   if (!auth.ok) return auth.res
 
+  if (!auth.scopes.includes('prices:write')) return err(403, 'Bu anahtarın "prices:write" yetkisi yok.')
+
   const body = (await readJson(req)) as { items?: unknown } | undefined
   if (!body || !Array.isArray(body.items) || body.items.length === 0) return err(400, 'items boş olmayan bir dizi olmalı.')
   if (body.items.length > 100) return err(400, 'Tek istekte en çok 100 kalem gönderilebilir.')

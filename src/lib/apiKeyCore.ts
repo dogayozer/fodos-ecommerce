@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-export const SCOPES = ['products:read', 'products:write', 'orders:read', 'orders:write'] as const;
+export const SCOPES = ['products:read', 'products:write', 'prices:write', 'orders:read', 'orders:write'] as const;
 export type Scope = (typeof SCOPES)[number];
 
 export function hashApiKey(key: string): string {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseProductInput, parsePriceStockItem } from './productInput.ts';
+import { parseProductInput, parsePriceStockItem, guardPrices } from './productInput.ts';
 
 const bad = (body: unknown, mode: 'create' | 'patch' = 'patch') => {
   const r = parseProductInput(body, mode);
@@ -76,4 +76,34 @@ test('price-stock kalemi: yalnız izinli alanlar, boş kalem reddedilir', () => 
   assert.equal(parsePriceStockItem({ barcode: 'A', title: 'zorla' }).ok, false);
   const r = parsePriceStockItem({ barcode: 'A', salePrice: 9, stock: 2 });
   assert.ok(r.ok);
+});
+
+test('trendyolUrl ve compatibleModels kabul edilir, açıklama temizlenir', () => {
+  const r = parseProductInput(
+    { trendyolUrl: 'https://www.trendyol.com/x-p-1', compatibleModels: ['iPhone 11', ' iPhone 12 '], description: '<p onclick="a">x</p><script>y</script>' },
+    'patch'
+  );
+  assert.ok(r.ok);
+  assert.equal(r.data.trendyol_url, 'https://www.trendyol.com/x-p-1');
+  assert.equal(r.data.compatible_models, 'iPhone 11, iPhone 12');
+  assert.equal(r.data.description_raw, '<p>x</p>');
+});
+
+test('geçersiz trendyolUrl ve compatibleModels reddedilir', () => {
+  bad({ trendyolUrl: 'javascript:alert(1)' });
+  bad({ compatibleModels: [1] });
+});
+
+test('fiyat yetkisi yoksa mevcut üründe fiyat ve stok yok sayılır', () => {
+  const data = { title: 'a', sale_price: 5, reference_price: 6, mpm_sale_price: 7, mpm_reference_price: 8, stock_qty: 1 };
+  assert.deepEqual(guardPrices(data, false, true), {
+    data: { title: 'a' },
+    ignored: ['salePrice', 'referencePrice', 'mpmSalePrice', 'mpmReferencePrice', 'stock'],
+  });
+});
+
+test('yeni üründe veya fiyat yetkisiyle fiyatlar korunur', () => {
+  const data = { sale_price: 5, stock_qty: 1 };
+  assert.deepEqual(guardPrices(data, false, false), { data, ignored: [] });
+  assert.deepEqual(guardPrices(data, true, true), { data, ignored: [] });
 });

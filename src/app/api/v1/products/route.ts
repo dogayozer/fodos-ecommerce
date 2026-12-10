@@ -1,9 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { requireScope } from '@/lib/apiKey'
 import { err, json, parsePaging, parseSince, productDto, productSelect } from '@/lib/apiV1'
-import { parseProductInput } from '@/lib/productInput'
-import { saveProduct } from '@/lib/productWrite'
-import { handleWriteError, readJson } from '@/lib/productRoute'
+import { readJson, upsertProduct } from '@/lib/productRoute'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,20 +46,9 @@ export async function POST(req: Request) {
   const auth = await requireScope(req, 'products:write')
   if (!auth.ok) return auth.res
 
-  const body = await readJson(req)
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) return err(400, 'Gövde bir JSON nesnesi olmalı.')
-  const { barcode: rawBarcode, ...rest } = body as Record<string, unknown>
-  const barcode = typeof rawBarcode === 'string' ? rawBarcode.trim() : ''
-  if (!barcode) return err(400, 'barcode zorunlu.')
+  const r = await upsertProduct(await readJson(req), auth.scopes.includes('prices:write'))
+  if (!r.ok) return err(r.status, r.error)
 
-  const exists = await prisma.product.findUnique({ where: { barcode }, select: { id: true } })
-  const parsed = parseProductInput(rest, exists ? 'patch' : 'create')
-  if (!parsed.ok) return err(400, parsed.error)
-
-  try {
-    const { product, created } = await saveProduct(barcode, parsed.data, parsed.images)
-    return json(productDto(product), created ? 201 : 200)
-  } catch (e) {
-    return handleWriteError(e)
-  }
+  const product = r.product ?? (await prisma.product.findUniqueOrThrow({ where: { barcode: r.barcode }, select: productSelect }))
+  return json({ ...productDto(product), ignored: r.ignored }, r.action === 'created' ? 201 : 200)
 }

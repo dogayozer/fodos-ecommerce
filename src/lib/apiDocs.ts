@@ -26,7 +26,8 @@ veya \`X-Api-Key: fdk_...\`. Anahtar adreste (?token= vb.) KABUL EDİLMEZ. Anaht
 ## Yetkiler (scope)
 Anahtar başına seçilir:
 - \`products:read\` — ürün ve kategori okuma
-- \`products:write\` — ürün oluşturma/güncelleme, fiyat, stok, durum, resim
+- \`products:write\` — ürün açma ve düzenleme (ad, açıklama, marka, model kodu, kategori, resim, durum), kategori açma. Yeni açılan ürünün fiyatı ve stoğu bu yetkiyle yazılır
+- \`prices:write\` — MEVCUT ürünün fiyat ve stoğunu değiştirme
 - \`orders:read\` — sipariş okuma
 - \`orders:write\` — sipariş durumu ve kargo bilgisi yazma
 
@@ -44,11 +45,44 @@ Anahtar başına seçilir:
   "category": { "id": "...", "name": "Bord/Motor" }, "slug": "...", "description": "...",
   "salePrice": 120.5, "referencePrice": 150, "mpmSalePrice": 125, "mpmReferencePrice": 155,
   "stock": 7, "status": "active", "images": ["https://.../1.jpg"], "hasRealPhoto": false,
+  "trendyolUrl": "https://www.trendyol.com/...", "compatibleModels": "iPhone 11, iPhone 12",
   "updatedAt": "2026-12-05T08:00:00.000Z"
 }
 \`\`\`
 - \`salePrice\` Fodos satış fiyatı, \`mpmSalePrice\` MPM satış fiyatı (TL). \`status\`: \`active\` | \`inactive\` | \`out_of_stock\`.
 - \`images\` sırayla; ilki ana resim.
+
+## Pazaryerinden ürün aktarımı (entegratör için)
+Trendyol (veya başka bir kaynak) ürünlerinizi Fodos'a aktarmak için. Gereken yetkiler: \`products:read\`, \`products:write\`, \`prices:write\`.
+
+**Eşleştirme yalnız barkodladır:** barkod Fodos'ta varsa ürün güncellenir, yoksa yeni ürün açılır.
+
+| Fodos alanı | Trendyol karşılığı | Not |
+|---|---|---|
+| \`barcode\` | barcode | zorunlu |
+| \`title\` | title | yeni üründe zorunlu |
+| \`salePrice\` | salePrice | yeni üründe zorunlu; Fodos satış fiyatıdır |
+| \`referencePrice\` | listPrice | üstü çizili fiyat |
+| \`stock\` | quantity | |
+| \`brand\` | brand adı | |
+| \`modelCode\` | productMainId | |
+| \`categoryId\` | — | Trendyol kategorisi değil, Fodos kategorisi: \`GET /categories\` ile eşleyin |
+| \`description\` | description | HTML; aşağıdaki kurala bakın |
+| \`images\` | images[].url | liste TAMAMEN değişir |
+| \`compatibleModels\` | uyumlu model özniteliği | metin veya metin dizisi |
+| \`trendyolUrl\` | ürün sayfası adresi | |
+| \`status\` | satışta mı | yeni üründe varsayılan \`inactive\` (sitede görünmez) |
+
+**Önerilen sıra**
+1. \`GET /categories\` ile kategori eşlemesini yapın; eksik kategoriyi \`POST /categories\` ile açın.
+2. Ürünleri 100'lük gruplarla \`POST /products/batch\` uca **\`"dryRun": true\`** ile gönderin. Hiçbir şey yazılmaz; hangi ürünün açılacağı, hangisinin hangi alanının değişeceği döner.
+3. Sonucu mağaza sahibiyle kontrol edin; özellikle \`changes\` içinde \`salePrice\` geçen ürünleri (Fodos fiyatı Trendyol fiyatından farklı olabilir). Fiyatı korumak için \`salePrice\` göndermeyin veya anahtara \`prices:write\` vermeyin.
+4. Aynı gövdeyi \`dryRun\` olmadan gönderin.
+5. Sonraki çalıştırmalarda yalnız değişenleri gönderin; aynı veri gelirse \`unchanged\` döner ve ürün dokunulmaz.
+
+**Açıklama (HTML) kuralı:** yalnız \`p br b strong i em u ul ol li h2 h3 h4 table thead tbody tr td th div span\` etiketleri kalır; stil, bağlantı, resim ve script dahil diğer her şey silinir. Ürün resimlerini \`images\` alanından gönderin.
+
+**Aktarılamayanlar:** renk, beden gibi ayrı öznitelik alanları Fodos'ta yoktur; gerekiyorsa açıklamaya veya başlığa yazın. Ürün silme yoktur.
 
 ## Ürün uçları
 ### GET /products — [products:read]
@@ -60,9 +94,23 @@ Tek ürün; yoksa 404.
 ### GET /categories — [products:read]
 \`{ categories: [{ id, name, slug }] }\`. Ürüne kategori atarken \`categoryId\` buradan alınır.
 
+### POST /products/batch — [products:write]
+En çok 100 ürün. Gövde: \`{ "dryRun": false, "items": [ { "barcode": "...", ... } ] }\`; kalem alanları \`POST /products\` ile aynı. Kalemler bağımsızdır. HTTP 200 olsa bile her kalemin \`ok\` değerine bakın.
+\`\`\`json
+{ "dryRun": false, "summary": { "created": 1, "updated": 1, "unchanged": 0, "failed": 1 },
+  "results": [
+    { "barcode": "A1", "ok": true, "action": "created", "changes": ["title","salePrice"], "ignored": [] },
+    { "barcode": "A2", "ok": true, "action": "updated", "changes": ["description"], "ignored": ["stock"] },
+    { "barcode": "A3", "ok": false, "error": "title zorunlu." } ] }
+\`\`\`
+\`ignored\`: \`prices:write\` yetkisi olmadığı için yazılmayan alanlar.
+
+### POST /categories — [products:write]
+\`{ "name": "Kategori adı" }\`. Aynı adda kategori varsa onu döndürür (200), yoksa açar (201).
+
 ### POST /products — [products:write]
 Barkoda göre oluşturur veya günceller (varsa kısmi güncelleme, yoksa oluşturma; oluşturmada 201, güncellemede 200).
-Gövde: \`barcode\` (zorunlu), yeni ürün için \`title\` ve \`salePrice\` zorunlu. İsteğe bağlı: \`brand\`, \`modelCode\`, \`categoryId\`, \`description\`, \`referencePrice\`, \`mpmSalePrice\`, \`mpmReferencePrice\`, \`stock\`, \`status\` (yeni üründe varsayılan \`inactive\`), \`hasRealPhoto\`, \`images\`.
+Gövde: \`barcode\` (zorunlu), yeni ürün için \`title\` ve \`salePrice\` zorunlu. İsteğe bağlı: \`brand\`, \`modelCode\`, \`categoryId\`, \`description\`, \`trendyolUrl\`, \`compatibleModels\`, \`referencePrice\`, \`mpmSalePrice\`, \`mpmReferencePrice\`, \`stock\`, \`status\` (yeni üründe varsayılan \`inactive\`), \`hasRealPhoto\`, \`images\`.
 \`\`\`bash
 curl -X POST ${baseUrl}/api/v1/products -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \\
   -d '{"barcode":"ABC123","title":"Örnek Ürün","salePrice":99.9,"stock":10,"status":"active","images":["https://cdn.example.com/a.jpg"]}'
@@ -74,7 +122,7 @@ Kısmi güncelleme (yalnız gönderilen alanlar değişir). Boş gövde 400. Fiy
 ### PUT /products/{barcode}/images — [products:write]
 Resim listesini TAMAMEN değiştirir: \`{ "images": ["https://...", "/yerel.jpg"] }\`. Adresler \`http://\`, \`https://\` veya \`/\` ile başlamalıdır. Boş dizi tüm resimleri kaldırır.
 
-### PATCH /products/price-stock — [products:write]
+### PATCH /products/price-stock — [prices:write ve products:write]
 Toplu fiyat/stok/durum (en çok 100 kalem). Kalemler birbirinden bağımsızdır; biri hatalı diye diğerleri engellenmez.
 \`\`\`json
 { "items": [ { "barcode": "ABC123", "salePrice": 109.9, "mpmSalePrice": 115, "stock": 8, "status": "active" } ] }

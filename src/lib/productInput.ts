@@ -16,6 +16,45 @@ export type ProductData = {
   stock_qty?: number
   status?: string
   has_real_photo?: boolean
+  trendyol_url?: string | null
+  compatible_models?: string | null
+}
+
+// API'den gelen açıklama sitede HTML olarak basılır: yalnız aşağıdaki etiketler, öznitelikSİZ kalır.
+// Geriye kalan her "<" kaçırılır; çıktıda bu listenin dışında etiket oluşamaz.
+const ALLOWED_TAGS = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'div', 'span'])
+
+export function sanitizeHtml(html: string): string {
+  return html
+    .replace(/<(script|style)\b[\s\S]*?(<\/\1\s*>|$)/gi, '')
+    .replace(/<!--[\s\S]*?(-->|$)/g, '')
+    .replace(/<(\/?)([A-Za-z][A-Za-z0-9]*)\b[^<>]*>|</g, (_m, slash: string, name: string | undefined) => {
+      if (name === undefined) return '&lt;'
+      const n = name.toLowerCase()
+      return ALLOWED_TAGS.has(n) ? `<${slash}${n}>` : ''
+    })
+}
+
+const PRICE_FIELDS = [
+  ['sale_price', 'salePrice'],
+  ['reference_price', 'referencePrice'],
+  ['mpm_sale_price', 'mpmSalePrice'],
+  ['mpm_reference_price', 'mpmReferencePrice'],
+  ['stock_qty', 'stock'],
+] as const
+
+// "prices:write" yetkisi olmayan anahtar mevcut ürünün fiyatını ve stoğunu değiştiremez.
+export function guardPrices(data: ProductData, canPrice: boolean, exists: boolean): { data: ProductData; ignored: string[] } {
+  if (canPrice || !exists) return { data, ignored: [] }
+  const out = { ...data }
+  const ignored: string[] = []
+  for (const [col, name] of PRICE_FIELDS) {
+    if (col in out) {
+      delete out[col]
+      ignored.push(name)
+    }
+  }
+  return { data: out, ignored }
 }
 
 export type ParsedProduct =
@@ -56,7 +95,21 @@ export function parseProductInput(body: unknown, mode: 'create' | 'patch'): Pars
   }
   if ('description' in body) {
     if (body.description !== null && typeof body.description !== 'string') return fail('description metin olmalı.')
-    data.description_raw = body.description as string | null
+    data.description_raw = typeof body.description === 'string' ? sanitizeHtml(body.description) : null
+  }
+  if ('trendyolUrl' in body) {
+    const v = body.trendyolUrl
+    if (v === null || v === '') data.trendyol_url = null
+    else if (typeof v === 'string' && /^https?:\/\//.test(v.trim())) data.trendyol_url = v.trim()
+    else return fail('trendyolUrl http(s):// ile başlamalı.')
+  }
+  if ('compatibleModels' in body) {
+    const v = body.compatibleModels
+    if (v === null || v === '') data.compatible_models = null
+    else if (typeof v === 'string') data.compatible_models = v.trim()
+    else if (Array.isArray(v) && v.every((m) => typeof m === 'string')) {
+      data.compatible_models = v.map((m: string) => m.trim()).filter(Boolean).join(', ') || null
+    } else return fail('compatibleModels metin veya metin dizisi olmalı.')
   }
 
   if ('salePrice' in body) {

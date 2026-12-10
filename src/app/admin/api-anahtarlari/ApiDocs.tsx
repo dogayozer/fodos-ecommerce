@@ -3,6 +3,15 @@
 import { useEffect, useState } from 'react'
 import { buildApiDocs } from '@/lib/apiDocs'
 
+export function downloadApiDocs() {
+  const url = URL.createObjectURL(new Blob([buildApiDocs(window.location.origin)], { type: 'text/markdown;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'fodos-entegrator-api-rehberi.md'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 export function ApiDocs() {
   const [md, setMd] = useState(() => buildApiDocs('https://www.fodos.com.tr'))
   const [copied, setCopied] = useState(false)
@@ -17,15 +26,6 @@ export function ApiDocs() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'fodos-api-v1.md'
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
   return (
     <div className="bg-white border rounded-xl p-6 space-y-3">
       <h2 className="text-lg font-bold">Dokümantasyon (kullanıcı ve yapay zeka ajanı için)</h2>
@@ -37,7 +37,7 @@ export function ApiDocs() {
         <button onClick={copy} className="bg-indigo-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-indigo-700">
           {copied ? 'Kopyalandı ✓' : 'Dokümanı Kopyala'}
         </button>
-        <button onClick={download} className="px-4 py-2 rounded-lg border font-bold">
+        <button onClick={downloadApiDocs} className="px-4 py-2 rounded-lg border font-bold">
           .md olarak indir
         </button>
       </div>

@@ -10,8 +10,11 @@ export class WriteError extends Error {
 
 // upload-excel ile aynı kural (başlık + '-' + barkod), Türkçe harfler ASCII'ye çevrilir.
 const TR: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'c', Ğ: 'g', İ: 'i', I: 'i', Ö: 'o', Ş: 's', Ü: 'u' }
+export function categorySlug(name: string): string {
+  return name.replace(/[çğıöşüÇĞİIÖŞÜ]/g, (m) => TR[m]).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
+}
 function makeSlug(title: string, barcode: string): string {
-  const t = title.replace(/[çğıöşüÇĞİIÖŞÜ]/g, (m) => TR[m]).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
+  const t = categorySlug(title)
   const b = barcode.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/(^-|-$)+/g, '')
   return `${t}-${b}`
 }

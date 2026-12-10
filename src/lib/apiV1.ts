@@ -25,7 +25,7 @@ export const productSelect = {
   barcode: true, title: true, brand: true, model_code: true, slug: true,
   description_raw: true, reference_price: true, sale_price: true,
   mpm_sale_price: true, mpm_reference_price: true, stock_qty: true, status: true,
-  has_real_photo: true, updatedAt: true,
+  has_real_photo: true, trendyol_url: true, compatible_models: true, updatedAt: true,
   category: { select: { id: true, name: true } },
   images: { select: { url: true }, orderBy: { order: 'asc' as const } },
 } as const
@@ -34,7 +34,7 @@ type ProductRow = {
   barcode: string; title: string; brand: string | null; model_code: string | null; slug: string
   description_raw: string | null; reference_price: number | null; sale_price: number
   mpm_sale_price: number | null; mpm_reference_price: number | null; stock_qty: number
-  status: string; has_real_photo: boolean; updatedAt: Date
+  status: string; has_real_photo: boolean; trendyol_url: string | null; compatible_models: string | null; updatedAt: Date
   category: { id: string; name: string } | null
   images: { url: string }[]
 }
@@ -56,6 +56,8 @@ export function productDto(p: ProductRow) {
     status: p.status,
     images: p.images.map((i) => i.url),
     hasRealPhoto: p.has_real_photo,
+    trendyolUrl: p.trendyol_url,
+    compatibleModels: p.compatible_models,
     updatedAt: p.updatedAt,
   }
 }

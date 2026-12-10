@@ -1,22 +1,29 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { downloadApiDocs } from './ApiDocs'
 
 const SCOPE_LABELS: Record<string, string> = {
   'products:read': 'Ürün oku',
-  'products:write': 'Ürün yaz (oluştur/güncelle, fiyat, stok, resim)',
+  'products:write': 'Ürün aç ve düzenle (ad, açıklama, kategori, resim, durum)',
+  'prices:write': 'Mevcut ürünün fiyat ve stoğunu değiştir',
   'orders:read': 'Sipariş oku',
   'orders:write': 'Sipariş yaz (durum, kargo)',
 }
+
+// Ürün aktarımı yapacak entegratör için gereken yetkiler; sipariş yetkileri müşteri bilgisi içerdiği için işaretsiz gelir.
+const DEFAULT_SCOPES = ['products:read', 'products:write', 'prices:write']
 
 const ENDPOINTS: [string, string, string][] = [
   ['GET', '/api/v1/products?q&barcode&status&updatedSince&page&pageSize', 'products:read'],
   ['GET', '/api/v1/products/{barcode}', 'products:read'],
   ['GET', '/api/v1/categories', 'products:read'],
   ['POST', '/api/v1/products  (barkoda göre oluştur/güncelle)', 'products:write'],
+  ['POST', '/api/v1/products/batch  { dryRun?, items: [...] }  (en çok 100)', 'products:write'],
+  ['POST', '/api/v1/categories  { name }', 'products:write'],
   ['PATCH', '/api/v1/products/{barcode}', 'products:write'],
   ['PUT', '/api/v1/products/{barcode}/images  { images: string[] }', 'products:write'],
-  ['PATCH', '/api/v1/products/price-stock  { items: [{ barcode, salePrice?, mpmSalePrice?, stock?, status? }] }  (en çok 100)', 'products:write'],
+  ['PATCH', '/api/v1/products/price-stock  { items: [{ barcode, salePrice?, mpmSalePrice?, stock?, status? }] }  (en çok 100)', 'prices:write'],
   ['GET', '/api/v1/orders?status&store&updatedSince&page&pageSize', 'orders:read'],
   ['GET', '/api/v1/orders/{orderNumber}', 'orders:read'],
   ['PATCH', '/api/v1/orders/{orderNumber}  { status?, shippingCompany?, trackingNumber?, adminNote?, sendMail? }', 'orders:write'],
@@ -39,7 +46,7 @@ export function ApiKeyManager() {
   const [keys, setKeys] = useState<KeyRow[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
-  const [scopes, setScopes] = useState<string[]>([])
+  const [scopes, setScopes] = useState<string[]>(DEFAULT_SCOPES)
   const [expiresAt, setExpiresAt] = useState('')
   const [created, setCreated] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -76,7 +83,7 @@ export function ApiKeyManager() {
       if (!res.ok) throw new Error(data.error || 'Oluşturulamadı')
       setCreated(data.key)
       setName('')
-      setScopes([])
+      setScopes(DEFAULT_SCOPES)
       setExpiresAt('')
       await load()
     } catch (e: any) {
@@ -130,25 +137,33 @@ export function ApiKeyManager() {
           />
         </label>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button
-          onClick={create}
-          disabled={busy}
-          className="bg-indigo-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {busy ? 'Oluşturuluyor…' : 'Anahtar Oluştur'}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={create}
+            disabled={busy}
+            className="bg-indigo-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {busy ? 'Oluşturuluyor…' : 'Anahtar Oluştur'}
+          </button>
+          <button onClick={downloadApiDocs} className="px-4 py-2 rounded-lg border font-bold">
+            Kullanım rehberi (.md) indir
+          </button>
+        </div>
       </div>
 
       {created && (
         <div className="bg-amber-50 border border-amber-300 rounded-xl p-6 space-y-2">
           <p className="font-bold text-amber-900">Şimdi kopyalayın — bir daha gösterilmez.</p>
           <code className="block break-all bg-white border rounded p-3 text-sm select-all">{created}</code>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={() => navigator.clipboard.writeText(created)}
               className="bg-amber-600 text-white px-4 py-2 rounded-lg font-bold"
             >
               Kopyala
+            </button>
+            <button onClick={downloadApiDocs} className="px-4 py-2 rounded-lg border font-bold bg-white">
+              Kullanım rehberi (.md) indir
             </button>
             <button onClick={() => setCreated(null)} className="px-4 py-2 rounded-lg border">
               Kopyaladım, kapat
