@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/hakkimizda',
     '/gizlilik-ve-guvenlik',
     '/kargo-takibi',
+    '/bilgi-bankasi',
     ...(CAMPAIGN.active ? [CAMPAIGN.path] : []),
   ].map((route) => ({
     url: `${baseUrl}${route}`,
@@ -51,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const faqs = await getAllFaqs()
   const faqRoutes = faqs.map((faq) => ({
     url: `${baseUrl}/bilgi-bankasi/${faq.slug}`,
-    lastModified: new Date(faq.date || new Date()),
+    lastModified: new Date(faq.updated || faq.date || new Date()),
     changeFrequency: 'weekly' as const,
     priority: 0.7,
   }))

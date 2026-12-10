@@ -4,6 +4,7 @@ import { FaqClient } from './FaqClient'
 export const metadata = {
   title: 'Bilgi Bankası | Sıkça Sorulan Sorular ve Tamir Rehberi',
   description: 'Cep telefonu tamiri, ekran teknolojileri, batarya değişim süreçleri ve orijinal yedek parçalar hakkında detaylı bilgi bankası ve sıkça sorulan sorular.',
+  alternates: { canonical: 'https://www.fodos.com.tr/bilgi-bankasi' },
   keywords: ['cep telefonu tamiri', 'bilgi bankası', 'telefon yedek parça', 'batarya bms', 'soft oled ekran', 'cep telefonu ekranı']
 }
 

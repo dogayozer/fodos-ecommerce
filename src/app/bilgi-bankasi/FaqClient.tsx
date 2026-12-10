@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { FAQ } from '@/lib/markdown'
+import { plainText } from '@/lib/markdownBlocks'
 import { Search, ChevronRight } from 'lucide-react'
 
 export function FaqClient({ faqs }: { faqs: FAQ[] }) {
@@ -41,7 +42,7 @@ export function FaqClient({ faqs }: { faqs: FAQ[] }) {
                   {faq.title}
                 </h3>
                 <p className="text-sm text-gray-500 line-clamp-3">
-                  {faq.content}
+                  {plainText(faq.content)}
                 </p>
               </div>
               <div className="mt-4 flex items-center text-sm font-semibold text-trust-blue-600">

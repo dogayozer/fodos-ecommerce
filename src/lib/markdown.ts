@@ -5,6 +5,7 @@ export interface FAQ {
   slug: string
   title: string
   date: string
+  updated?: string
   content: string
 }
 
@@ -47,6 +48,7 @@ export async function getAllFaqs(): Promise<FAQ[]> {
         slug: file.replace('.md', ''),
         title: data.title || '',
         date: data.date || '',
+        updated: data.updated,
         content
       })
     }
@@ -67,6 +69,7 @@ export async function getFaqBySlug(slug: string): Promise<FAQ | null> {
     slug,
     title: data.title || '',
     date: data.date || '',
+    updated: data.updated,
     content
   }
 }
