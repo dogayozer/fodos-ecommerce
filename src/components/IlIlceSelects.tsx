@@ -22,6 +22,7 @@ export function IlIlceSelects({ city, district, onChange, required, cityLabel, d
         <label className={labelClassName}>{cityLabel}</label>
         <select
           name="city"
+          autoComplete="address-level1"
           required={required}
           value={city}
           onChange={(e) => onChange(e.target.value, '')}
@@ -37,6 +38,7 @@ export function IlIlceSelects({ city, district, onChange, required, cityLabel, d
         <label className={labelClassName}>{districtLabel}</label>
         <select
           name="district"
+          autoComplete="address-level2"
           required={required}
           value={district}
           disabled={!city}

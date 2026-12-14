@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import GoogleButton from '@/components/GoogleButton'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
@@ -47,6 +48,8 @@ export default function LoginPage() {
             {error}
           </div>
         )}
+
+        <GoogleButton />
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>

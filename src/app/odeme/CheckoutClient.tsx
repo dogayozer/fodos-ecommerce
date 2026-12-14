@@ -259,15 +259,15 @@ export function CheckoutClient({ shippingFee, shippingThreshold }: { shippingFee
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium text-neutral-900 mb-1">Ad Soyad *</label>
-                    <input type="text" name="name" required value={formData.name} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-trust-blue-500" />
+                    <input type="text" name="name" autoComplete="name" required value={formData.name} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-trust-blue-500" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-neutral-900 mb-1">E-posta Adresi *</label>
-                    <input type="email" name="email" required value={formData.email} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-trust-blue-500" />
+                    <input type="email" name="email" autoComplete="email" required value={formData.email} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-trust-blue-500" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-neutral-900 mb-1">Telefon Numarası *</label>
-                    <input type="tel" name="phone" required value={formData.phone} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-trust-blue-500" placeholder="05XX XXX XX XX" />
+                    <input type="tel" name="phone" autoComplete="tel" required value={formData.phone} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-trust-blue-500" placeholder="05XX XXX XX XX" />
                   </div>
                   <IlIlceSelects
                     city={formData.city}
@@ -281,7 +281,7 @@ export function CheckoutClient({ shippingFee, shippingThreshold }: { shippingFee
                   />
                   <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-neutral-900 mb-1">Açık Adres *</label>
-                    <textarea name="address" required rows={3} value={formData.address} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-trust-blue-500" />
+                    <textarea name="address" autoComplete="street-address" required rows={3} value={formData.address} onChange={handleChange} className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-trust-blue-500" />
                   </div>
                 </div>
 

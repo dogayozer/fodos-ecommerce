@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import GoogleButton from '@/components/GoogleButton'
 import Link from 'next/link'
 import { BUSINESS_TYPES } from '@/lib/accountTypes'
 import { IlIlceSelects } from '@/components/IlIlceSelects'
@@ -68,6 +69,8 @@ export default function RegisterPage() {
             {error}
           </div>
         )}
+
+        <GoogleButton />
 
         <form onSubmit={handleRegister} className="space-y-4">
           <div>

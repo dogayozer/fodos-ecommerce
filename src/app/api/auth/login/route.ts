@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     }
 
     if (!user.password) {
-      return NextResponse.json({ error: 'Lütfen şifremi unuttum ile yeni şifre oluşturun' }, { status: 400 })
+      return NextResponse.json({ error: 'Bu hesapta şifre yok. "Google ile devam et" düğmesiyle giriş yapın.' }, { status: 400 })
     }
 
     const isValid = await bcrypt.compare(password, user.password)
